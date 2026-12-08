@@ -410,12 +410,12 @@ fi
 
 # 5. Merge commit (never squash) so main~N always equals N ships ago.
 STEP="merge"
-gh pr merge "$PR" --merge --delete-branch
+HEAD_SHA="$(git rev-parse HEAD)"
+gh pr merge "$PR" --merge
 echo "✅ merged PR #$PR"
 
 # 6. Update main and tag the merge.
 STEP="pull-main"
-HEAD_SHA="$(git rev-parse HEAD)"
 git switch -q main
 git pull -q --ff-only origin main
 if ! git merge-base --is-ancestor "$HEAD_SHA" main; then
@@ -436,9 +436,10 @@ done
 git tag "$TAG"
 git push -q origin "$TAG"
 
-# 7. Delete the shipped branch locally (remote already deleted on merge).
+# 7. Delete the shipped branch (local + remote; safe if GitHub auto-deletes on merge).
 STEP="cleanup"
 git branch -D "$BRANCH" >/dev/null 2>&1 || true
+git push -q origin --delete "$BRANCH" 2>/dev/null || true
 echo "✅ deleted branch $BRANCH"
 
 trap - ERR
