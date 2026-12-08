@@ -1,24 +1,72 @@
-# jetski-project-bootstrap
+# Project Bootstrap Template
 
-Minimal GitHub Template repository with branch-first Git automation, fast local validation (`<2s`), clean 1–4 ship rollback, and safe default workspace rules (`AGENTS.md`). See [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md) for the full portable setup guide.
+A clean starter workspace you can point your AI assistant at to set up any new project in seconds — with safe version control, fast checks, secret protection, and plain-English guardrails built in.
 
-## Fast Bootstrap (~10s)
+## What You Get Out of the Box
 
-### Option A: Into an Already-Open Empty Folder (Jetski UI)
+- **One-command safe save (`scripts/commit.sh`):** Saves your work in a clean checkpoint, verifies nothing is broken or leaked before uploading to GitHub, and cleans up after itself so your main version stays safe.
+- **One-command undo (`scripts/rollback.sh`):** Undoes your last 1 to 4 saves cleanly if anything goes wrong, without losing your history.
+- **Fast, high-value checks only (`scripts/validate.sh`):** Runs automatically before every save in under 2 seconds. We keep checks simple and high-value (broken scripts, accidentally leaked passwords or keys, broken rule files) — never slow or noisy test suites.
+- **Built-in guardrails (`AGENTS.md`):** Keeps your AI assistant predictable and safe for non-developers and engineers alike:
+  - Asks before creating any new file or folder.
+  - Shares a short plan before big edits (more than 2 files).
+  - Summarizes changes in plain English and waits for your OK before saving.
+  - Confirms before any destructive command (deletes, cloud changes, overwrites).
+  - Stops and explains errors in plain English instead of hacking workarounds.
+  - Asks before installing new tools or packages, and never edits its own safety rules without your OK.
+- **Secrets stay outside your repo (`.gitignore` + `~/.config/<project>/`):** Automatically blocks `.env` files, keys, and credentials from ever reaching GitHub. Store real credentials in a private folder in your home directory (`~/.config/<project-name>/.env`), completely outside the project folder.
 
-Open a newly created empty folder in Jetski and paste:
+---
+
+## How to Use This Repo (Start Here)
+
+Open a newly created empty folder in your workspace and tell your AI assistant:
 
 ```text
-Bootstrap this empty workspace from the GitHub template ppresto/jetski-project-bootstrap. Use the folder name as the repo name (visibility: private), pull the starter files directly into this folder, run bash scripts/validate.sh, and confirm when ready.
+Set up my workspace using <paste-this-repo-URL>
 ```
 
-Or run directly in the empty folder:
+---
+
+## Setup Plan (For Your AI Assistant)
+
+Follow these steps in order whenever a user points you at this repository to set up a workspace. Never hardcode personal usernames, emails, or environment-specific paths — detect everything dynamically.
+
+### Step 0: Quick Pre-Flight Check (Stop If Auth Is Missing)
+
+Check that Git and the GitHub CLI (`gh`) are ready on the user's machine:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+git --version
+git config user.name
+git config user.email
+command -v gh
+gh auth status
+gh api user --jq '{login, name}'
+```
+
+- If `git user.name`, `git user.email`, `gh`, or `gh auth status` fails, **stop** and walk the user through the one-time manual setup in [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md#phase-0-pre-flight--manual-auth-setup-stop-and-check-gate). Never run browser logins or SSH key uploads on the user's behalf.
+- Do not block if global `init.defaultBranch` is unset — `git init -b main` handles it.
+
+### Step 1: Confirm Defaults (Keep It Fast)
+
+- **Template source (`<template-owner>/<template-repo>`):** Read this from the GitHub URL the user gave you.
+- **User's GitHub login (`GH_USER`):** Detect via `gh api user --jq .login`.
+- **New repo name (`REPO`):** Default to the current open folder name (`basename "$PWD"`). Only ask if the user has not opened a project folder yet or wants a different name.
+- **Visibility:** Default to `private` unless the user asks for `public`.
+
+### Step 2: Pull Starter Files From This Template (~10 Seconds)
+
+**If the user already opened an empty folder in their workspace (most common):**
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 GH_USER="$(gh api user --jq .login)"
 REPO="$(basename "$PWD")"
-gh repo create "${GH_USER}/${REPO}" --template ppresto/jetski-project-bootstrap --private
+TEMPLATE="<template-owner>/<template-repo>"
+
+gh repo create "${GH_USER}/${REPO}" --template "${TEMPLATE}" --private
 git init -b main
 git remote add origin "https://github.com/${GH_USER}/${REPO}.git"
 for i in 1 2 3 4 5; do git fetch -q origin main && break; sleep 1; done
@@ -26,18 +74,43 @@ git checkout -B main origin/main
 bash scripts/validate.sh
 ```
 
-### Option B: Create & Clone a Brand-New Folder
+**If creating a brand-new folder from scratch:**
 
 ```bash
-gh repo create <your-repo> --template ppresto/jetski-project-bootstrap --private --clone
+gh repo create "${GH_USER}/${REPO}" --template "<template-owner>/<template-repo>" --private --clone
 ```
 
-## Quick Commands
+*(Change `--private` to `--public` if requested. If working offline without GitHub template access, follow the standalone file-creation steps in [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md).)*
 
-| Task | Command |
+### Step 3: Manage Credentials Outside the Repo (When Needed)
+
+Never store passwords, API keys, tokens, or `.env` files inside the project folder. If the project needs credentials:
+
+1. Create a private folder in the user's home directory, outside Git:
+   ```bash
+   mkdir -p "$HOME/.config/${REPO}"
+   chmod 700 "$HOME/.config/${REPO}"
+   touch "$HOME/.config/${REPO}/.env"
+   chmod 600 "$HOME/.config/${REPO}/.env"
+   ```
+2. Load values in scripts from `$HOME/.config/${REPO}/.env` at runtime.
+3. Optionally commit a placeholder-only `.env.example` inside the repo (variable names only, zero real values). `.gitignore` and `scripts/validate.sh` act as backup safety nets if a secret ever slips into the folder.
+
+### Step 4: Verify & Hand Off
+
+1. Confirm `bash scripts/validate.sh` passed in under 2 seconds.
+2. Ask the user if they want to customize `README.md` for their new project and run one quick save (`bash scripts/commit.sh "docs: initialize project"`) to confirm everything works end-to-end.
+
+---
+
+## Everyday Commands
+
+| What you want to do | Command |
 |---|---|
-| Run fast checks (<2s) | `bash scripts/validate.sh` |
-| Ship changes (branch -> PR -> merge -> tag) | `bash scripts/commit.sh "feat: <short description>"` |
-| Push branch without merging | `bash scripts/commit.sh "wip: <short description>" --no-merge` |
-| See recent ships | `bash scripts/rollback.sh --list` |
-| Roll back last 1–4 ships | `bash scripts/rollback.sh 1` |
+| Run quick safety checks (<2s) | `bash scripts/validate.sh` |
+| Save your work safely to GitHub | `bash scripts/commit.sh "feat: short description of change"` |
+| Back up work-in-progress without updating main | `bash scripts/commit.sh "wip: short description" --no-merge` |
+| See your recent saves | `bash scripts/rollback.sh --list` |
+| Undo the last 1–4 saves | `bash scripts/rollback.sh 1` |
+
+For first-time Git/GitHub login help, SSH setup, optional writing-style rules, or offline setup, see [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md).

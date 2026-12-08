@@ -3,14 +3,15 @@
 A portable, step-by-step plan anyone on the team can hand to Jetski to spin up a new local folder, create a matching GitHub repository under their own account, and install a fast, minimal development workflow in under a minute.
 
 > [!TIP]
-> **Fastest way (~10s): Use the Public GitHub Template (`ppresto/jetski-project-bootstrap`)**
-> Skip regenerating files — create a new repo directly from the template:
-> - **Brand-new folder:** `gh repo create <repo-name> --template ppresto/jetski-project-bootstrap --private --clone`
-> - **Already-open empty folder in Jetski UI:** Paste:
+> **Fastest way (~10s): Use This Repo as a GitHub Template**
+> Point your AI assistant at this repository URL and say:
 > ```text
-> Bootstrap this empty workspace from the GitHub template ppresto/jetski-project-bootstrap. Use the folder name as the repo name (visibility: private), pull the starter files directly into this folder, run bash scripts/validate.sh, and confirm when ready.
+> Set up my workspace using <paste-this-repo-URL>
 > ```
-> *(For offline/standalone setup without the template, point Jetski at `BOOTSTRAP_PLAN.md`.)*
+> Or run directly from the template:
+> - **Brand-new folder:** `gh repo create <repo-name> --template <template-owner>/<template-repo> --private --clone`
+> - **Already-open empty folder:** Follow the Step 2 commands in `README.md` (creates the repo from `<template-owner>/<template-repo>`, initializes `main`, and pulls the starter files right into your open folder).
+> *(For offline/standalone setup without GitHub template access, follow Phases 0–5 below.)*
 
 ---
 
@@ -40,10 +41,11 @@ Why this model works so well:
 ## Agent Execution Instructions
 
 > [!IMPORTANT]
-> **Rules for the Jetski agent running this plan:**
-> 1. Never hardcode a teammate's username, email, org, or repo name. Detect the active GitHub user dynamically via `gh api user --jq .login`.
-> 2. Never run manual setup steps on the user's behalf (SSH key upload, browser OAuth login, security keys). If any Phase 0 check fails, **stop**, print the exact manual steps for the user, and wait for them to say they are ready.
-> 3. Confirm three inputs before creating anything (if the user already opened an empty folder in Jetski, default the local path to `$PWD` and repo name to the folder name so you only ask for missing values):
+> **Rules for the AI assistant running this plan:**
+> 1. Never hardcode any personal username, email, org, machine path, or repo name. Detect the active GitHub user dynamically via `gh api user --jq .login`, and read `<template-owner>/<template-repo>` from the repository URL the user shared.
+> 2. **Fast path first:** If the user pointed you at this template repository and GitHub CLI (`gh`) is authenticated, pull the starter files via `gh repo create --template <template-owner>/<template-repo>` (see `README.md` Step 2) instead of regenerating scripts by hand. Only fall back to Phase 3 manual file generation if working offline or without template access.
+> 3. Never run manual setup steps on the user's behalf (SSH key upload, browser OAuth login, security keys). If any Phase 0 check fails, **stop**, print the exact manual steps for the user, and wait for them to say they are ready.
+> 4. Confirm three inputs before creating anything (if the user already opened an empty folder in their workspace, default the local path to `$PWD` and repo name to the folder name so you only ask for missing values):
 >    - **Local folder path** (e.g., `~/Projects/my-new-app`)
 >    - **GitHub repo name** (defaults to the folder name)
 >    - **Visibility** (`private` default, or `public`)
@@ -210,7 +212,21 @@ Jetski loads `AGENTS.md` at the workspace root automatically on every turn (no f
 
 ---
 
-### 3.2 Generic `.gitignore`
+### 3.2 Credentials Management (Outside the Repo) & Generic `.gitignore`
+
+**Keep real secrets outside your project folder completely:**
+- Store passwords, API keys, tokens, and real `.env` files in a private folder under your home directory — never inside the Git repository:
+  ```bash
+  mkdir -p "$HOME/.config/<project-name>"
+  chmod 700 "$HOME/.config/<project-name>"
+  touch "$HOME/.config/<project-name>/.env"
+  chmod 600 "$HOME/.config/<project-name>/.env"
+  ```
+- Load credentials in your scripts from `$HOME/.config/<project-name>/.env` at runtime.
+- If teammates need to know which environment variables are expected, commit a safe `.env.example` containing variable names and dummy placeholders only (never real values).
+- `.gitignore` and `scripts/validate.sh` act as defense-in-depth safety nets so accidental secret files or leaked tokens are blocked before anything can be committed.
+
+Generic `.gitignore`:
 
 ```gitignore
 # --- Secrets & Credentials (never commit) ---
