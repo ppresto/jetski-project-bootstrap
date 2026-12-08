@@ -1,0 +1,54 @@
+# --- Secrets & Credentials (never commit) ---
+.env
+.env.*
+*.env
+!*.env.example
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.creds
+*credentials*
+*accessKeys*.csv
+secrets/
+.secrets/
+kubeconfig
+*.kubeconfig
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# --- Node / JS ---
+node_modules/
+.next/
+.vite/
+coverage/
+
+# --- Terraform / Cloud State ---
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+tfplan
+
+# --- Scratch, Logs & OS ---
+tmp/
+logs/
+*.log
+*.swp
+*.local
+.DS_Store
+
+# --- Agent Scratch Metadata ---
+/.agents/teamwork/
