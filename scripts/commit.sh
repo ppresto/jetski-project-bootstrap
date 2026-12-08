@@ -12,6 +12,7 @@ cd "$REPO_ROOT"
 
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 command -v gh >/dev/null || { echo "❌ gh not found. Install GitHub CLI and run: gh auth login" >&2; exit 1; }
+git remote get-url origin >/dev/null 2>&1 || { echo "❌ no 'origin' remote configured. Create/connect your GitHub repo first." >&2; exit 1; }
 
 TAG_PREFIX="${TAG_PREFIX:-ship}"
 MSG="${1:-}"
@@ -30,9 +31,11 @@ if [ -z "$BRANCH" ]; then
   echo "❌ detached HEAD. Run: git switch main" >&2
   exit 1
 fi
+CREATED_BRANCH=0
 if [ "$BRANCH" = "main" ]; then
   BRANCH="work/$(date +%Y%m%d-%H%M%S)"
   git switch -q -c "$BRANCH"
+  CREATED_BRANCH=1
   echo "ℹ️  on main: created branch $BRANCH"
 fi
 
@@ -71,7 +74,13 @@ if ! git diff --cached --quiet; then
   echo "✅ committed $(git rev-parse --short HEAD) on $BRANCH"
 elif [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then
   trap - ERR
-  echo "✅ nothing to commit and $BRANCH == main. Done."
+  if [ "$CREATED_BRANCH" -eq 1 ]; then
+    git switch -q main
+    git branch -D "$BRANCH" >/dev/null 2>&1 || true
+    echo "✅ nothing to commit; back on clean main. Done."
+  else
+    echo "✅ nothing to commit and $BRANCH == main. Done."
+  fi
   exit 0
 else
   echo "ℹ️  nothing new to commit; $BRANCH is ahead of main, continuing"
