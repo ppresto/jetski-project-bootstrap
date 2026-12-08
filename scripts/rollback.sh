@@ -40,6 +40,10 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+if ! git rev-parse --verify --quiet "origin/main~$N" >/dev/null; then
+  echo "❌ repo has fewer than $N ship(s) to roll back. Run: bash scripts/rollback.sh --list" >&2
+  exit 1
+fi
 TARGET="$(git rev-parse --short "origin/main~$N")"
 TTAG="$(git tag --points-at "$TARGET" "${TAG_PREFIX}-*" | head -1)"
 LABEL="${TTAG:-$TARGET}"

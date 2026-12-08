@@ -3,16 +3,14 @@
 A portable, step-by-step plan anyone on the team can hand to Jetski to spin up a new local folder, create a matching GitHub repository under their own account, and install a fast, minimal development workflow in under a minute.
 
 > [!TIP]
-> **Fastest way (~10s): Use a GitHub Template Repository**
-> If this starter repo is published as a GitHub Template, skip regenerating files and spin up a new project in one command:
-> ```bash
-> gh repo create <repo-name> --template <owner>/<template-repo> --private --clone
-> ```
-> Or inside an already-open empty folder in Jetski, paste:
+> **Fastest way (~10s): Use the Public GitHub Template (`ppresto/jetski-project-bootstrap`)**
+> Skip regenerating files — create a new repo directly from the template:
+> - **Brand-new folder:** `gh repo create <repo-name> --template ppresto/jetski-project-bootstrap --private --clone`
+> - **Already-open empty folder in Jetski UI:** Paste:
 > ```text
-> Read BOOTSTRAP_PLAN.md and run it for this workspace. Use the current folder name as the repo name (visibility: private), verify Phase 0, and ship the initial setup.
+> Bootstrap this empty workspace from the GitHub template ppresto/jetski-project-bootstrap. Use the folder name as the repo name (visibility: private), pull the starter files directly into this folder, run bash scripts/validate.sh, and confirm when ready.
 > ```
-> *(If sharing standalone, send teammates `BOOTSTRAP_PLAN.md` and point Jetski at their local copy.)*
+> *(For offline/standalone setup without the template, point Jetski at `BOOTSTRAP_PLAN.md`.)*
 
 ---
 
@@ -186,23 +184,25 @@ Keep the starting footprint intentionally tiny — zero boilerplate bloat, zero 
 Jetski loads `AGENTS.md` at the workspace root automatically on every turn (no frontmatter required). Keep it under ~30 lines so it stays sharp and easy to obey.
 
 ```markdown
-# Workspace Rules
+# Workspace Rules (LOCKED: edits require explicit user approval)
 
 ## Git & Shipping
 - Never edit or commit directly on `main`. Work on short-lived branches and ship only through `bash scripts/commit.sh "<conventional message>"`.
-- Never run raw `git commit` or `git push` by hand, and never ship without explicit user approval.
-- Roll back mistakes with `bash scripts/rollback.sh <1-4>` (never `git push --force`).
-- `commit.sh` stages everything (`git add -A`) — check `git status --short` first so stray files never sneak in.
+- Before shipping, show a plain-English summary of changes (`git status --short`) and the proposed commit message, then wait for approval.
+- Never run raw `git commit` or `git push` by hand, and roll back mistakes with `bash scripts/rollback.sh <1-4>` (never `git push --force`).
 
-## Minimal Files & Repo Hygiene
-- Keep files minimal. Do not create scratch scripts, duplicate docs, or throwaway outputs in tracked folders — put temporary files in `tmp/` (gitignored).
+## Safe Guardrails (Built for Non-Developers & Engineers Alike)
+- **Ask before creating new files or folders:** Propose the path and a 1-line reason before adding any new tracked file or directory. Prefer editing existing files; put temporary scratch files in `tmp/` (gitignored).
+- **Plan before big edits:** Outline a short 3–5 bullet plan before editing more than 2 files or changing architecture.
+- **Confirm destructive actions:** Never run destructive commands (`rm -rf`, cloud destroy/apply, database drops, force-overwrites) without explicit confirmation.
+- **Stop on errors:** When a command or check fails, stop and explain what broke in plain English before rewriting scripts or trying workarounds.
+- **Keep dependencies lean:** Ask before installing new tools or packages, and document any new prerequisite in `README.md`.
+
+## Hygiene & Validation
 - Never put secrets, tokens, private keys, `.env` files, or hardcoded personal usernames/account IDs in tracked files or chat output.
 - Update `README.md` whenever build steps, commands, or project state change.
-
-## Validation Discipline
-- `scripts/validate.sh` must finish in under 1-2 seconds and run locally with zero network calls.
-- Only add high-value, stable, critical checks (syntax, leak guards, broken config invariants). Never add noisy style nitpicks or flaky tests.
-- Never bypass a failing `validate.sh` — fix the root cause first.
+- Keep `scripts/validate.sh` under 1–2 seconds, 100% local, and critical-checks-only (syntax, leak guards, broken config invariants). Never bypass a failing check — fix the root cause first.
+- Never edit `AGENTS.md` or `scripts/validate.sh` without explicit user approval.
 ```
 
 > [!TIP]
@@ -321,6 +321,7 @@ cd "$REPO_ROOT"
 
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 command -v gh >/dev/null || { echo "❌ gh not found. Install GitHub CLI and run: gh auth login" >&2; exit 1; }
+git remote get-url origin >/dev/null 2>&1 || { echo "❌ no 'origin' remote configured. Create/connect your GitHub repo first." >&2; exit 1; }
 
 TAG_PREFIX="${TAG_PREFIX:-ship}"
 MSG="${1:-}"
@@ -339,9 +340,11 @@ if [ -z "$BRANCH" ]; then
   echo "❌ detached HEAD. Run: git switch main" >&2
   exit 1
 fi
+CREATED_BRANCH=0
 if [ "$BRANCH" = "main" ]; then
   BRANCH="work/$(date +%Y%m%d-%H%M%S)"
   git switch -q -c "$BRANCH"
+  CREATED_BRANCH=1
   echo "ℹ️  on main: created branch $BRANCH"
 fi
 
@@ -380,7 +383,13 @@ if ! git diff --cached --quiet; then
   echo "✅ committed $(git rev-parse --short HEAD) on $BRANCH"
 elif [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then
   trap - ERR
-  echo "✅ nothing to commit and $BRANCH == main. Done."
+  if [ "$CREATED_BRANCH" -eq 1 ]; then
+    git switch -q main
+    git branch -D "$BRANCH" >/dev/null 2>&1 || true
+    echo "✅ nothing to commit; back on clean main. Done."
+  else
+    echo "✅ nothing to commit and $BRANCH == main. Done."
+  fi
   exit 0
 else
   echo "ℹ️  nothing new to commit; $BRANCH is ahead of main, continuing"
@@ -496,6 +505,10 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+if ! git rev-parse --verify --quiet "origin/main~$N" >/dev/null; then
+  echo "❌ repo has fewer than $N ship(s) to roll back. Run: bash scripts/rollback.sh --list" >&2
+  exit 1
+fi
 TARGET="$(git rev-parse --short "origin/main~$N")"
 TTAG="$(git tag --points-at "$TARGET" "${TAG_PREFIX}-*" | head -1)"
 LABEL="${TTAG:-$TARGET}"
