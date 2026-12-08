@@ -34,7 +34,7 @@ Why this model works so well:
 - **One command ships everything:** Running `bash scripts/commit.sh "<message>"` handles branching, validation, commit, push, PR, merge, tagging, and branch cleanup. If you forget to create a branch and edit on `main`, the script automatically moves your changes onto `work/YYYYMMDD-HHMM` first.
 - **Merge commits, never squash:** Each ship creates exactly one merge commit on `main`. That makes `origin/main~1` = 1 ship ago, `origin/main~2` = 2 ships ago, up to 4 ships ago.
 - **Zero-stress rollback:** Running `bash scripts/rollback.sh 1` (or `2`, `3`, `4`) restores `main` to that prior ship through a normal PR. Full history stays intact, and `rollback.sh 1` even undoes a rollback.
-- **Safe pause mode:** Pass `--no-merge` (`bash scripts/commit.sh "wip: draft" --no-merge`) to push a branch and open a PR without merging yet.
+- **Safe pause mode:** Pass `--no-merge` (`bash scripts/commit.sh "wip: draft" --no-merge`) to commit and push your branch without opening or merging a PR yet.
 
 ---
 
