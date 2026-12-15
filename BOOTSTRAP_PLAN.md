@@ -837,6 +837,8 @@ cd "<target_dir>"
 
 git init -b main
 chmod +x scripts/commit.sh scripts/rollback.sh scripts/validate.sh
+printf '#!/usr/bin/env bash\nexec bash scripts/validate.sh\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
 
 # Run validation BEFORE Commit #0 (must pass in <2s)
 bash scripts/validate.sh
@@ -873,6 +875,57 @@ Run a quick real ship right after bootstrap to prove validation, PR creation, me
    bash scripts/rollback.sh --list
    ```
    Confirm `now` (PR #1 merge) and `1` (initial bootstrap commit) appear cleanly.
+
+---
+
+## Optional: Cloudtop Shell Setup (`gcert7` + `jetski`)
+
+If you are setting up a fresh Google Cloudtop, you can add `gcert7`, the `jetski` wrapper, and interactive SSH LOAS2 auto-recovery to `~/.bashrc` to keep `jetski-hub.service` and BinFS healthy across reboots.
+
+### 1. Validate Dependencies First
+Confirm the required Cloudtop tools are installed, on `PATH`, and working before adding the snippet:
+
+```bash
+command -v gcert gcertstatus systemctl
+test -x /google/bin/releases/jetski-devs/tools/cli
+systemctl --user status jetski-hub.service --no-pager || true
+```
+
+### 2. Add to `~/.bashrc`
+
+```bash
+# 7-day LOAS2 + 20h SSH cert + Jetski Hub start
+alias gcert7='gcert --lifetime=168h --nocorpssh --noprodssh && (gcert --reuse_sso_cookie --noloas2 2>/dev/null || true) && systemctl --user start jetski-hub.service && /google/bin/releases/jetski-devs/tools/cli web status'
+
+# jetski wrapper: auto-runs gcert7 if LOAS2 expired, then routes to cli web / cli
+jetski() {
+  if ! gcertstatus -check_loas2=true -check_ssh=false -quiet=true 2>/dev/null; then
+    echo "LOAS2 expired — running gcert7..."
+    gcert --lifetime=168h --nocorpssh --noprodssh && (gcert --reuse_sso_cookie --noloas2 2>/dev/null || true)
+  fi
+  if [ $# -eq 0 ]; then
+    /google/bin/releases/jetski-devs/tools/cli web start
+  elif [[ "$1" =~ ^(start|stop|restart|status|logs|update)$ ]]; then
+    /google/bin/releases/jetski-devs/tools/cli web "$@"
+  else
+    /google/bin/releases/jetski-devs/tools/cli "$@"
+  fi
+}
+
+# Interactive SSH auto-recovery after reboot or expired LOAS2
+if [[ -t 0 && -t 1 && -z "${JETSKI_SSH_CHECKED:-}" ]]; then
+  export JETSKI_SSH_CHECKED=1
+  if ! gcertstatus -check_loas2=true -check_ssh=false -quiet=true 2>/dev/null; then
+    if [[ -n "${SSH_TTY:-}" ]]; then
+      gcert7
+    else
+      echo "LOAS2 expired. Run 'gcert7' for 7-day auth + Jetski Web start."
+    fi
+  elif ! systemctl --user is-active --quiet jetski-hub.service 2>/dev/null; then
+    systemctl --user start jetski-hub.service 2>/dev/null || true
+  fi
+fi
+```
 
 ---
 

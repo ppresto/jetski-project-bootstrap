@@ -71,6 +71,8 @@ git init -b main
 git remote add origin "https://github.com/${GH_USER}/${REPO}.git"
 for i in 1 2 3 4 5; do git fetch -q origin main && break; sleep 1; done
 git checkout -B main origin/main
+printf '#!/usr/bin/env bash\nexec bash scripts/validate.sh\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
 bash scripts/validate.sh
 ```
 
@@ -114,3 +116,13 @@ Never store passwords, API keys, tokens, or `.env` files inside the project fold
 | Undo the last 1–4 saves | `bash scripts/rollback.sh 1` |
 
 For first-time Git/GitHub login help, SSH setup, optional writing-style rules, or offline setup, see [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md).
+
+---
+
+## Optional Cloudtop Stability Helpers
+
+If you work on a Google Cloudtop, [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md#optional-cloudtop-shell-setup-gcert7--jetski) includes three optional `~/.bashrc` helpers that keep your session healthy after reboots:
+
+- **SSH auto-recovery (runs automatically on login):** Checks your certificate status when you connect over SSH. If your cert expired or the machine rebooted, it refreshes your 7-day cert and starts Jetski Web for you—and if your cert is still good, it silently starts Jetski Web if it stopped.
+- **`gcert7` (manual alias):** Lets you manually refresh your 7-day LOAS2 cert, start `jetski-hub.service`, and check Jetski Web status with one command anytime.
+- **`jetski` (manual function):** A shortcut for managing Jetski Web (`jetski status`, `jetski restart`, `jetski logs`, `jetski update`) that also checks your cert first.
