@@ -1,0 +1,14 @@
+{
+  "command": "__JETSKI_GCHAT_COMMAND__",
+  "restart_policy": "always",
+  "args": [
+    "--project_number",
+    "__JETSKI_GCHAT_PROJECT_NUMBER__",
+    "--pubsub_subscription_id",
+    "__JETSKI_GCHAT_PUBSUB_SUBSCRIPTION__"
+  ],
+  "description": "Google Chat sidecar",
+  "agent_permissions": {
+    "allows_user_interactions": true
+  }
+}
