@@ -110,12 +110,24 @@ Never store passwords, API keys, tokens, or `.env` files inside the project fold
 | What you want to do | Command |
 |---|---|
 | Run quick safety checks (<2s) | `bash scripts/validate.sh` |
+| Install generic global Jetski configs (from this repo) | `bash scripts/install-global.sh` |
 | Save your work safely to GitHub | `bash scripts/commit.sh "feat: short description of change"` |
 | Back up work-in-progress without updating main | `bash scripts/commit.sh "wip: short description" --no-merge` |
 | See your recent saves | `bash scripts/rollback.sh --list` |
 | Undo the last 1–4 saves | `bash scripts/rollback.sh 1` |
 
 For first-time Git/GitHub login help, SSH setup, optional writing-style rules, or offline setup, see [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md).
+
+---
+
+## Global Jetski Configs & Machine Recovery
+
+This template repo also stores generic, shareable global Jetski configs under `jetski-global/` (the weekly chat cleanup sidecar, the Google Chat sidecar template, and starter `write-like-me`, `shipping-workflow`, and `project-bootstrap` rules/skills). On a new or freshly wiped machine, run `bash scripts/install-global.sh` from your local `~/Projects/jetski-project-bootstrap` clone.
+
+- **Symlink direction:** Real files always live inside this Git repository, and `~/.gemini/config/` holds symlinks pointing into the repo. The two templated `sidecar.json` files (`weekly-jetski-cleanup` and `google_chat`) are rendered locally from `sidecar.json.tmpl` because they require machine-specific paths or private IDs.
+- **Install-if-missing default:** Running `bash scripts/install-global.sh` skips any file or symlink that already exists, so it never overwrites custom rules or skills. Pass `--force` to back up existing targets to `~/.gemini/config/.backup/<ts>/` (mode `700`) before replacing them.
+- **Google Chat sidecar credentials:** To render `sidecars/google_chat/sidecar.json`, copy `jetski-global/.env.example` to `~/.config/jetski-project-bootstrap/.env` (mode `600`, outside Git) and set `JETSKI_GCHAT_PROJECT_NUMBER` and `JETSKI_GCHAT_PUBSUB_SUBSCRIPTION` (plus optional `JETSKI_GCHAT_COMMAND`). If either required variable is missing, the installer skips `google_chat` without replacing any existing file.
+- **Newly templated project repos:** In Step 4 when initializing a new project from this template, delete `BOOTSTRAP_PLAN.md`, `jetski-global/`, and `scripts/install-global.sh` before your first commit so the new repo keeps the clean 6-file footprint.
 
 ---
 

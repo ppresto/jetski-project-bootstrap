@@ -1,0 +1,18 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=America/Los_Angeles 15 18 * * 5",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "Weekly Jetski chat cleanup. Run exactly this one command and nothing else: `python3 __HOME__/.gemini/config/sidecars/weekly-jetski-cleanup/jetski_cleanup.py --apply`. It archives top-level chats idle more than 30 days and hidden subagent chats idle more than 7 days to ~/.jetski_archive/ (searchable INDEX.md, 90-day retention), then deletes them from Jetski. Reply with one short line: the ARCHIVED+DELETED / FAILED counts from its last output line. If it exits non-zero, show the FAIL lines. Do not delete anything else, do not edit files, do not run any other command."
+  ],
+  "restart_policy": "always",
+  "display_name": "Weekly Jetski Chat Cleanup",
+  "description": "Every Friday at 6:15 PM (America/Los_Angeles), archives and deletes Jetski chats idle >30 days and subagent chats idle >7 days; archives kept searchable in ~/.jetski_archive for 90 days.",
+  "agent_permissions": {
+    "access_grants": [
+      "command(python3 __HOME__/.gemini/config/sidecars/weekly-jetski-cleanup/jetski_cleanup.py)"
+    ]
+  }
+}
